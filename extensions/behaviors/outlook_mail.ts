@@ -193,15 +193,21 @@ export const behavior = {
     },
 
     listMessages: {
-      description: "List the newest inbox message headers (no bodies)",
+      description: "List the newest message headers of a folder (no bodies)",
       arguments: z.object({
+        folder: z.enum(["inbox", "junkemail"]).default("inbox"),
         top: z.number().int().min(1).max(100).default(20),
         unreadOnly: z.boolean().default(false),
         // Page back: pass the receivedAt of the oldest message you have.
         before: z.string().datetime().optional(),
       }),
       execute: async (
-        args: { top: number; unreadOnly: boolean; before?: string },
+        args: {
+          folder: string;
+          top: number;
+          unreadOnly: boolean;
+          before?: string;
+        },
         context: Context,
       ) => {
         const token = await getAccessToken(context);
@@ -217,7 +223,7 @@ export const behavior = {
         });
         const body = await graphGet(
           token,
-          `/me/mailFolders/inbox/messages?${query}`,
+          `/me/mailFolders/${args.folder}/messages?${query}`,
         );
         const messages = body.value.map((m: GraphMessage) => ({
           id: m.id,
