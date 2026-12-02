@@ -35,7 +35,10 @@ Deno.test("listMessages rotates the refresh token and flattens headers", async (
       globalArgs: { clientId: "cid" },
       storedResources: { session: { refreshToken: "old", updatedAt: "2026-12-01T00:00:00Z" } },
     });
-    await behavior.methods.listMessages.execute({ top: 5, unreadOnly: true }, context as never);
+    await behavior.methods.listMessages.execute(
+      { top: 5, unreadOnly: true, before: "2026-11-01T00:00:00Z" },
+      context as never,
+    );
 
     const written = getWrittenResources();
     assertEquals(written[0].data.refreshToken, "new");
@@ -49,6 +52,7 @@ Deno.test("listMessages rotates the refresh token and flattens headers", async (
     }]);
     const graphUrl = decodeURIComponent(fetchStub.calls[1]).replaceAll("+", " ");
     assertEquals(graphUrl.includes("and isRead eq false"), true);
+    assertEquals(graphUrl.includes("and receivedDateTime lt 2026-11-01T00:00:00Z"), true);
   } finally {
     fetchStub.restore();
   }

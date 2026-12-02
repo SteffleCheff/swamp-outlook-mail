@@ -197,15 +197,18 @@ export const behavior = {
       arguments: z.object({
         top: z.number().int().min(1).max(100).default(20),
         unreadOnly: z.boolean().default(false),
+        // Page back: pass the receivedAt of the oldest message you have.
+        before: z.string().datetime().optional(),
       }),
       execute: async (
-        args: { top: number; unreadOnly: boolean },
+        args: { top: number; unreadOnly: boolean; before?: string },
         context: Context,
       ) => {
         const token = await getAccessToken(context);
         // Graph needs every $orderby property in $filter too (else InefficientFilter).
         const filter = "receivedDateTime ge 1900-01-01T00:00:00Z" +
-          (args.unreadOnly ? " and isRead eq false" : "");
+          (args.unreadOnly ? " and isRead eq false" : "") +
+          (args.before ? ` and receivedDateTime lt ${args.before}` : "");
         const query = new URLSearchParams({
           $select: "id,receivedDateTime,from,subject,isRead,bodyPreview",
           $filter: filter,
